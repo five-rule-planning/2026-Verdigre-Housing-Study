@@ -1,0 +1,13 @@
+vbin,Description,Value
+"$25,000-$50,000",Households,54
+"$25,000-$50,000",Number of Affordable Homes,78
+"$25,000-$50,000",Surplus,24
+"$50,000-$100,000",Households,55
+"$50,000-$100,000",Number of Affordable Homes,47
+"$50,000-$100,000",Surplus,-8
+"<$25,000",Households,62
+"<$25,000",Number of Affordable Homes,10
+"<$25,000",Surplus,-52
+">$100,000",Households,42
+">$100,000",Number of Affordable Homes,13
+">$100,000",Surplus,-29
