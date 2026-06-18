@@ -1,0 +1,480 @@
+---
+title: Verdigre Housing Study
+authors:
+  - name: Bobbi Pettit, AICP
+    email: bobbi@fiveruleplanning.com
+    affiliation: FIVE RULE Rural Planning
+  - name: Jordan Duffin Wong, Ph.D
+    email: jordan@fiveruleplanning.com
+    orcid: 0009-0005-6984-2980
+date-format: 06, 2026
+favicon: Images/five_rule_logo.png
+
+pdf-engine: xelatex
+
+format:
+  html:
+    number-sections: true
+    mainfont: "Verdana"
+    sansfont: "Verdana"
+    toc-location: left
+    toc-title: "Contents"
+    output-file: index
+  pdf:
+    mainfont: "Verdana"
+    sansfont: "Verdana"
+    toc-depth: 2
+    output-file: 2026_verdigre_housing_study
+    notebook-links: false
+---
+
+```{r Document Setup}
+#| echo: FALSE
+#| warning: FALSE
+#| message: FALSE
+# These are the R packages used to generate this section.
+library(extrafont) # Font manager
+library(ggrepel) # Label repels
+library(ggspatial) # For static map basemaps
+library(kableExtra) # For knitting table formatting
+library(knitr) # For knitting table outputs
+library(mapview) # For HTML Map Widgets
+library(modelsummary) # Extension of spatial model plotting
+library(readr) # To read in .csv files
+library(scales) # For comma formatting
+library(sf) # For shapefile manipulation
+library(tidyverse) # For a variety of R data manipulations
+
+knitr::opts_chunk$set(
+  out.width = "100%",
+  fig.width = 15,
+  fig.asp = 0.618,
+  fig.align = "center"
+)
+
+extrafont::loadfonts(quiet = TRUE)
+
+ruby <- "#E0115F"
+sapphire <- "#0F52BA"
+
+color1 <- "#373B3E"
+color2 <- "#BEC8D1"
+color3 <- "#27C3CF"
+color4 <- "#137A7F"
+color5 <- "#E12885"
+color6 <- "#EC79A0"
+
+### Initialize Shapefiles
+etj <- read_sf(
+  dsn = "data/shapefiles/shp-municipal-etj/shp-municipal-etj.shp"
+) %>%
+  st_transform(crs = 4326) %>%
+  filter(NAME == "Verdigre")
+
+floodplain <- read_sf(
+  dsn = "data/shapefiles/shp-floodplain/shp-floodplain.shp"
+) %>%
+  st_transform(crs = 4326) %>% 
+  st_intersection(x = etj, y = .) %>% 
+  select(geometry)
+```
+
+## Purpose {.unnumbered}
+
+Upon completion of the Study, the community’s leadership and housing stakeholders should move forward by continuing to take the following steps.
+
+(1) Seek Partnerships: Continue working with other agencies, organizations, and neighboring jurisdictions to leverage resources.
+(2) Explore Funding Opportunities: The Federal and State governments understand that the lack of affordable housing is affecting the entire country. As such, Federal and State programs continue to be made available to governments committed to solving housing problems on a local scale. With the knowledge of the state of their community, they must stay informed about programs that provide financial resources or incentives for affordable housing and infrastructure improvements.
+(3) Recognize Achievements and Share Best Practices: Recognize and celebrate successful housing development initiatives within the community. Share best practices, lessons learned, and success stories with other cities and regions to promote knowledge sharing, collaborative learning, and mutual growth.
+
+## Process {.unnumbered}
+
+The Housing Study documents the conditions, statuses, and needs for housing in Verdigre. Drawing on a variety of data from the Knox County, Nebraska Property Assessor, various government agencies, and original surveys of Verdigre residents, we show that Verdigre has a long-term trend of population decline and housing structures in need of improvement.
+
+## Housing Condition and Age {.unnumbered}
+
+The status and the condition of the residential structures in Knox County are documented by the Knox County Property Assessor. They use five ratings:[^1]
+
+[^1]: The Assessor also calculates intermediate ratings, e.g. "Worn Out - Badly Worn."
+
+1.  **Worn Out**: homes that are in a state of severe disrepair or uninhabitable condition.
+
+2.  **Badly Worn**: homes that have serious deficiencies in systems, such as roofing, plumbing, or electrical foundation. They also show visible deterioration.
+
+3.  **Average**: homes that are habitable and maintain a standard level of functionality. They may lack modern updates or show signs of aging and general wear.
+
+4.  **Good**: homes that are newer, well-maintained, or recently renovated.
+
+5.  **Very Good**: homes that are extremely new, extremely well-maintained, and feature modern amenities and features.
+
+The map below displays the housing conditions in Verdigre.
+
+::: {.content-hidden when-format="pdf"}
+```{r Viz Housing Condition}
+#| warning: false
+#| message: false
+housing_condition <- read_sf(
+  dsn = "data/shapefiles/shp-parcel-inventory/shp-parcel-inventory.shp"
+) %>%
+  filter(
+    sprbndr %in%
+      c("Verdigre"),
+    etj == 1,
+    type == "Residential",
+    !is.na(conditn)
+  ) %>%
+  select(Prcl_ID, conditn, geometry) %>%
+  rename("Parcel_ID" = "Prcl_ID", "Condition" = "conditn") %>%
+  mutate(
+    Condition = factor(
+      Condition,
+      levels = c(
+        "Worn-Out",
+        "Worn-Out - Badly Worn",
+        "Badly Worn",
+        "Badly Worn - Average",
+        "Average",
+        "Average - Good",
+        "Good",
+        "Good - Very Good",
+        "Very Good"
+      )
+    )
+  ) %>%
+  st_transform(crs = 4326)
+
+mapview::mapview(
+  housing_condition,
+  zcol = "Condition",
+  map.types = c("CartoDB.Positron", "Esri.WorldImagery"),
+  col.regions = c(
+    "#3D0C02",
+    "#79443B",
+    "#FF0800",
+    "#FF7F50",
+    "#FFBF00",
+    "#C0FF00",
+    "#32CD32",
+    "#01796F",
+    "#007FFF"
+  ),
+  alpha.regions = c(0.75),
+  lwd = 1.5,
+  layer.name = "Housing Condition"
+) +
+  mapview::mapview(
+    floodplain,
+    col.regions = "#007FFF",
+    alpha.regions = 0.25,
+    layer.name = "Flood Hazard Layer"
+  )
+```
+:::
+
+::: {.content-hidden when-format="html"}
+![](figures/housing_condition.png){fig-align="center"}
+:::
+
+<br>
+
+```{r Tabulate Housing Conditions}
+#| echo = FALSE
+load(file = "Tables/tab_housing_conditions_all.Rda")
+
+kable(tab_housing_condition, align = c("l", "c", "c", "c"), format.args = list(big.mark = ",")) %>%
+  kable_styling(bootstrap_options = c("striped", "hover"), position = "left", full_width = F,
+                   fixed_thead = T, latex_options = c("striped", "HOLD_position", "repeat_header")) %>%
+  row_spec(row = 0, color = "white", background = "gray") %>%
+  column_spec(3, width = "12em")
+```
+
+We have several remarks on the housing conditions in Verdigre:
+
+1.  The overwhelming majority of housing is in **average** condition:
+    - About **94%** of the homes in Verdigre are habitable and maintain a standard level of functionality. However, they may lack modern updates or show signs of aging and general wear.
+2.  Very few homes are **worn out**:
+    - Only **one** home is in a state of severe disrepair or uninhabitable condition.[^2] This reflects a minimum standard of basic housing adequacy in Verdigre, with little evidence of total structural abandonment.
+
+    - It also suggests that code enforcement or demolition efforts may be effective in preventing extreme blight.
+3.  A very small proportion of houses are **badly worn**:
+    - About **3.75%** of the housing stock is assessed as "badly worn" or "badly worn - average." These homes may have serious deficiencies in systems (such as roofing, plumbing, or electrical foundation) or visible deterioration.
+
+    - This group represents homes that are likely still occupied but nearing the point where repairs and renovation are critical.
+4.  A similarly small proportion of houses are **good or better**:
+    - Only about **2%** of homes are rated better than "average," suggesting a small segment of housing stock that is particularly well-maintained, or recently renovated. This could indicate limited recent investment in high-quality residential development or upgrades.
+
+    - It also highlights the need for incentives and programs to support home improvement or new building efforts.
+
+[^2]: According to the property assessor, at least.
+
+````{=html}
+<!-- ## Building Footprints {.unnumbered}
+
+::: {.content-hidden when-format="pdf"}
+```{r Viz Building Footprint Conditions}
+#| echo: false
+fp <- read_sf(
+  dsn = "data/shapefiles/shp-building-footprints/shp-building-footprints.shp"
+) %>%
+  st_transform(crs = 4326) %>%
+  st_intersection(x = etj, y = .) %>%
+  st_intersection(x = ., y = housing_condition) %>%
+  select(Parcel_ID, Condition, geometry)
+
+mapview::mapview(
+  fp,
+  zcol = "Condition",
+  map.types = c("CartoDB.Positron", "Esri.WorldImagery"),
+  col.regions = c(
+    "#3D0C02",
+    "#79443B",
+    "#FF0800",
+    "#FF7F50",
+    "#FFBF00",
+    "#C0FF00",
+    "#32CD32",
+    "#01796F",
+    "#007FFF"
+  ),
+  alpha.regions = c(0.75),
+  lwd = 1.5,
+  layer.name = "Building Footprint Condition"
+) +
+  mapview::mapview(
+    floodplain,
+    col.regions = "#007FFF",
+    alpha.regions = 0.25,
+    layer.name = "Flood Hazard Layer"
+  )
+```
+::: -->
+````
+
+<br>
+
+**Overall Implications for Housing Policy**: Verdigre's housing stock is in reasonably good condition. Verdigre citizens have done a good job of maintaining their residences. For the small amount of housing stock that is rated worse than "average," Verdigre may benefit from targeted housing rehabilitation programs centered on owner-occupied homes in poor condition. Grant funding and development efforts can be focused on preventing the decline of average-rated homes while prioritizing repairs for the five percent of below-average stock.
+
+The Knox County Property Assessor also documents the age of housing structures. Knowing the age of community housing stock is important because the workable lifespan of a typical house is about one hundred years.
+
+<br>
+
+::: {.content-hidden when-format="pdf"}
+```{r Viz Housing Age}
+housing_age <- read_sf(
+  dsn = "data/shapefiles/shp-parcel-inventory/shp-parcel-inventory.shp"
+) %>%
+  filter(
+    sprbndr %in%
+      c("Verdigre"),
+    etj == 1,
+    type == "Residential",
+    !is.na(decade)
+  ) %>%
+  select(Prcl_ID, decade, geometry) %>%
+  rename("Parcel_ID" = "Prcl_ID", "Decade" = "decade") %>%
+  mutate(
+    Decade = factor(
+      Decade,
+      levels = c(
+        "Before 1900",
+        "1900 - 1919",
+        "1920 - 1939",
+        "1940 - 1959",
+        "1960 - 1979",
+        "1980 - 1999",
+        "2000 or later"
+      )
+    )
+  ) %>%
+  st_transform(crs = 4326)
+
+mapview::mapview(
+  housing_age,
+  zcol = "Decade",
+  map.types = c("CartoDB.Positron", "Esri.WorldImagery"),
+  col.regions = c(
+      "#3D0C02",
+      "#FF0800",
+      "#FF7F50",
+      "#FFBF00",
+      "#C0FF00",
+      "#32CD32",
+      "#01796F"
+  ),
+  alpha.regions = c(0.75),
+  lwd = 1.5,
+  layer.name = "Housing Age"
+)+
+    mapview::mapview(
+    floodplain,
+    col.regions = "#007FFF",
+    alpha.regions = 0.25,
+    layer.name = "Flood Hazard Layer"
+  )
+```
+:::
+
+<br>
+
+::: {.content-hidden when-format="html"}
+![](figures/housing_age.png){fig-align="center"}
+:::
+
+```{r Tabulate Housing Age}
+#| echo: false
+load(file = "tables/tab_housing_age_all.Rda")
+
+kable(tab_housing_age, align = c("l", "c", "c", "c"), format.args = list(big.mark = ",")) %>%
+  kable_styling(bootstrap_options = c("striped", "hover"), position = "left", full_width = F,
+                   fixed_thead = T, latex_options = c("striped", "HOLD_position", "repeat_header")) %>%
+  row_spec(row = 0, color = "white", background = "gray") %>%
+  column_spec(3, width = "12em")
+```
+
+<br>
+
+More than a third (**35%**) of Verdigre's residences will be over a century old by 2040. Because the typical lifespan of a single-family housing unit is roughly 100 years, efforts for residents in homes from the relocation would do well to continue maintaining their properties while keeping an eye on possible deterioration.
+
+## Housing in the Floodplain {.unnumbered}
+
+In Verdigre, the presence of housing structues in the floodplain is a serious issue. Of 265 residential properties in Verdigre, more than one quarter (68 out of 197) are located in the flood hazard layer. Furthermore, almost one quarter (22%) of the residential property values in Verdigre are at risk.
+
+```{r Tabulate Housing Floodplain}
+#| echo = FALSE
+load(file = "Tables/tab_housing_fp_all.Rda")
+
+tab_housing_fp <- tab_housing_fp %>% 
+  mutate(floodplain = case_when(
+    floodplain == 0 ~ "Not in Floodplain",
+    floodplain == 1 ~ "In Floodplain"
+  ),
+  `Assessed Value` = paste0("$", scales::comma(`Assessed Value`))) %>% 
+    rename(" " = "floodplain")
+
+kable(tab_housing_fp, align = c("l", "c", "c", "c"), format.args = list(big.mark = ",")) %>%
+  kable_styling(bootstrap_options = c("striped", "hover"), position = "left", full_width = F,
+                   fixed_thead = T, latex_options = c("striped", "HOLD_position", "repeat_header")) %>%
+  row_spec(row = 0, color = "white", background = "gray") %>%
+  column_spec(3, width = "12em")
+```
+
+
+Using data from the property assessor, we find that residential properties -- holding property condition constant -- pay a significant premium simply for being in the floodplain.
+
+![](figures/floodplain_models/floodplain_model.png)
+
+For instance, buildings constructed in the 1960-1979 bracket **out** of the floodplain are currently worth roughly $40,000 more than residential properties constructed **in** the floodplain during that same time. This premium is more extreme the more recent that housing construction took place. For houses built after 2000, the average residential property built outside of the floodplain is worth $200,000 more than residential properties built in the floodplain.
+
+## Community Housing Needs {.unnumbered}
+
+Verdigre's population has moderately declined over the last half-century, from a high of 617 in the 1980s to roughly 554 today. The town saw a major population resurgence between 2000 and 2010. It is possible that the major flooding of 2019 drove some residents away by 2020, and may have negative impacts in the future.
+
+![](figures/historical_trends/Verdigre.png){fig-align="center"}
+
+<br>
+
+We present several possible population scenarios for Verdigre. They range from one-percent annual growth over the next 25 years to one-percent annual decline. Although many factors – some outside of the control of Verdigre residents – influence which scenarios will become reality, many communities express that a target scenario of 0.25% annual growth is a policy goal. Achieving this goal will require Verdigre to maintain and update its housing stock. Allowing the housing stock to stagnate will make the population decline scenarios more likely.
+
+![](figures/pop_projections/Verdigre.png){fig-align="center"}
+
+<br>
+
+The Census defines a family as any two or more people (not necessarily including a householder) residing together and related by birth, marriage, or adoption. A household consists of one or more persons residing together who may or may not be related by birth, marriage, or adoption. Multiple families can reside in the same household.
+
+We show how the average family and household sizes in Verdigre have changed over the past decade. The average family size is down more than a full person from a decade ago, while the average household size is up by about two-thirds of a person. 
+
+![](figures/hh_sizes/fam_sizes_3150370_Verdigre_NE.png){fig-align="center"}
+
+<br>
+
+![](figures/hh_sizes/hh_sizes_3150370_Verdigre_NE.png){fig-align="center"}
+
+<br>
+
+We can use these values to project Verdigre's's housing needs over the next several decades. Using the 2024 ACS estimate of 2.470 persons per household, we estimate that, in the 0.25% growth rate scenario Verdigre will need 18 additional houses by 2050, or about three houses every four years. In the more ambitious 1% growth rate scenario, Verdigre will need 75 additional houses, or about three houses every year.
+
+These projections do not reflect the necessity of replacing aging housing stock in Verdigre. By 2050, the nearly half of Verdigre homes will be at or past their expected lifespan. In addition to adding new housing units, developers and village officials need a path to turning over existing aging units. In the extreme growth scenario, Verdigre will likely have successfully constructed a number of new housing units where none currently exist and have successfully renovated or replaced aging units.
+
+```{r Population Projections Table}
+#| echo: false
+load(file = "tables/tab_pop_increase/tab_pop_increase_Verdigre.Rda")
+
+colnames(tab_viz) <- c("", "1% Annual Growth Rate", "0.25% Annual Growth Rate")
+
+tab_viz <- rbind(tab_viz, c("New Housing Units Needed by 2050", "75", "18")) ## Using 2024 average HH size of 2.470
+
+kable(tab_viz, align = c("l", "c", "c", "c"), format.args = list(big.mark = ",")) %>%
+  kable_styling(bootstrap_options = c("striped", "hover"), position = "left", full_width = F,
+                   fixed_thead = T, latex_options = c("striped", "HOLD_position", "repeat_header")) %>%
+  row_spec(row = 0, color = "white", background = "gray") %>%
+  row_spec(row = 4, color = "white", background = "gray") %>% 
+  column_spec(1:3, width = "12em")
+```
+
+Verdigre community leaders should also pay close attention to the community's demographic distribution when prioritizing housing strategies. Verdigre has gotten significantly younger since 2019, likely due to out-migration following the 2019 flooding.
+
+![](figures/median_age/median_age_3150370_Verdigre_NE.png)
+
+<br>
+
+![](figures/pop_pyramids/3150370_Verdigre_NE.png)
+
+Based on American Community Survey data, the village has a healthy (but decreasing) share of residents over the age of 60. If (or as) the share of Verdigre's residents continues to age, Verdigre homeowners should ensure that homes and public facilities maintain accessibility. Furthermore, Verdigre has a large share of children between the ages of 10 and 19. If the village is to retain these younger people as they age, or attract new families with children, it may be wise to pursue the construction of new (and rehabilitation of existing) single-family homes.
+
+## Affordable Housing Assessment {.unnumbered}
+
+The affordability and accessibility of housing at the right value are paramount. Census data indicate that home values in Verdigre have slowly risen over the past decade. Unfortunately, household incomes have actually fallen over that same time span, possibly due to flooding in 2019 or the COVID-19 pandemic. This indicates that more Verdigre residents, on average, risk being priced out of being able to purchase new homes.
+
+![](figures/hh_costs/hh_costs_3150370_Verdigre_NE.png)
+
+Finally, we show that the current housing inventory is not suited to the income distribution of Verdigre residents. In general, a home is affordable if its value is no more than twice the household income of its resident. For instance, if a household’s income is \$50,000, then the value of their home should be approximately (but not more than) \$100,000. We find that Verdigre has a shortage of 52 units for households earning below the median income, as well as a shortage of 29 units for the high-income households
+
+![](figures/hh_needs/hh_needs_3150370_Verdigre_NE.png)
+
+Therefore, when pursuing new housing development, Verdigre needs to emphasize homes whose values are affordable to low-income residents as well as homes priced to high-income ones. This is because, while middle-income residents have a good share of affordable homes, there are not enough homes primarily-suited to high-income residents. As a result, they buy into the share of middle- and lower-value homes, which can price low-income residents out.
+
+## Appendix {.appendix .unnumbered}
+
+There are three kinds of data used to generate this Housing Study: community engagement data, socioeconomic data, and map and geospatial data. This appendix documents how these data were acquired, processed, and presented. Finally, it also summarizes the technical procedures used to generate the tangible document of the study.
+
+Please refer any technical questions to [jordan\@fiveruleplanning.com](jordan@fiveruleplanning.com).
+
+## Community Engagement Process {.appendix .unnumbered}
+
+[we haven't done this yet]
+
+## Socioeconomic Data Curation {.appendix .unnumbered}
+
+FIVE RULE Rural Planning curated data from a number of sources. In addition to the Community Engagement portion (above), we collected data from the following sources:
+
+1. 2025 U.S. TIGER/Line Shapefiles.
+2. The Knox County, Nebraska Property Assessor.
+3. The University of Nebraska-Omaha Data Center.
+4. The Decennial Census.
+5. The 2013 through 2023 American Community Survey Five-Year Estimates.
+
+## Map Generation {.appendix .unnumbered}
+We relied primarily on two softwares to generate maps for this document. For the shapefile generation and curation, we used [R Version 4.5.1](https://www.r-project.org) and the [Positron IDE 2026.06.0 Build 211](https://positron.posit.co/about.html).
+
+## Document Generation {.appendix .unnumbered}
+This document was compiled and generated using the [Quarto](https://quarto.org) publishing sytem. All of the source code can be found at the accompanying [GitHub page](https://github.com/five-rule-planning/2026-Verdigre-Housing-Study).
+
+## About the Authors {.appendix .unnumbered}
+
+### Bobbi Pettit, AICP {.appendix .unnumbered}
+Bobbi has more than 25 years of experience working with plan creation, plan implementation, and economic development projects across rural Nebraska and Kansas. 
+ 
+Bobbi grew up in Merna, Nebraska, and has experienced firsthand what it’s like to live in a small town. Her passion for helping rural communities runs deep. She founded FIVE RULE Rural Planning (FRRP), in 2018. She earned a Master of Arts in Community & Regional Planning from the University of Nebraska-Lincoln and has been a member of the American Institute of Certified Planners (AICP) since 2011.  
+ 
+Before starting FRRP, Bobbi served as Assistant Development Services Director, City of Kearney; Community Planner, South-Central Economic Development District (SCEDD); Deputy Master Planner, Nebraska Military Department; and 3rd District Staffer for Congressman Tom Osborne.
+
+During her tenure with the City of Kearney, Bobbi oversaw the Planning Commission, Development Review Team, and Chief Building Official. In 2009, Bobbi led 50 troops to Camp Liberty, Iraq, as a Platoon Leader for the Nebraska Army National Guard.  
+
+### Jordan Duffin Wong, Ph.D {.appendix .unnumbered}
+Jordan brings eight years of cutting-edge computational social science and spatial econometric training to the FIVE RULE team, applying his expertise to curating planning documents for Nebraska communities.  
+
+Jordan grew up in Kearney, Nebraska, and returned to join FRRP in the summer of 2025. Before, Jordan held positions with Washington University in St. Louis, the Weidenbaum Center on the Economy, Government, and Public Policy, the St. Louis Zoning Atlas, and the Nebraska Bureau of Business Research (BBR).
+
+At BBR, Jordan was a contributor on the inaugural Rural Prosperity Nebraska Thriving Index, and has co-authored numerous scholarly articles on local government, published in both peer-reviewed journals and academic conference proceedings.
+
+Jordan completed two Bachelor of Arts Degrees, in Economics and in Political Science, from the University of Nebraska-Lincoln in 2020, with a minor in Mathematics. In 2025, Jordan completed his Master of Arts and Doctor of Philosophy (Ph.D.), both in Political Science, at Washington University in St. Louis. His classroom experience includes teaching and tutoring a variety of Mathematics, Political Science, and Statistics courses.

@@ -1,0 +1,4 @@
+- source: project
+  posit-connect-cloud:
+    - id: 019edc7a-02c0-e980-7ed7-068ecb715011
+      url: https://connect.posit.cloud/five-rule-planning/content/019edc7a-02c0-e980-7ed7-068ecb715011
